@@ -476,6 +476,7 @@ operation looks like this:
 ```text
 <op:start-session captp-version             ; String value
                   crypto-version            ; String value
+                  max-message-size          ; Positive integer (number of bytes)
                   session-pubkey            ; CapTP public key value (ByteArray)
                   acceptable-location       ; OCapN Reference type
                   acceptable-location-sig>  ; CapTP signature (ByteArray)
@@ -497,6 +498,12 @@ instead of creating a new one.
 The `captp-version` MUST be `1.0`.
 
 The `crypto-version` MUST be `Ed25519_SHA256`.
+
+The `max-message-size` indicates the maximum encoded message size that will be
+accepted by the peer. Peers MUST NOT send messages larger than the receiver's
+maximum size. In order to reduce fingerprinting, it is recommended to set a
+maximum of either 8 MiB for regular usage or 1 KiB for memory-constrained 
+systems.
 
 The `session-pubkey` is the public key part of the per-session key pair
 generated for this connection. This is serialized in accordance with
