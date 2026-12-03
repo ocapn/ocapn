@@ -60,6 +60,7 @@ The first messages exchanged over a CapTP session are to initialize the CapTP se
 ```
 <op:start-session captp-version             ; String value
                   crypto-version            ; String value
+                  max-message-size          ; Positive integer (number of bytes)
                   session-pubkey            ; CapTP public key value (ByteArray)
                   acceptable-location       ; OCapN Reference type
                   acceptable-location-sig>  ; CapTP signature (ByteArray)
@@ -82,6 +83,7 @@ With this in place she can generate her `op:start-session` message, which looks 
 ```
 <op:start-session "1.0"
                   "Ed25519"
+                  8388608
                   ...
                   <ocapn-peer "..." 'onion f>
                   ...>
