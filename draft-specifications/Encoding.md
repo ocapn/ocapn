@@ -75,8 +75,8 @@ In various places this spec uses variable-length integers (varints) to denote le
 
 Varints that can fit in 7 bits are encoded as is with a leading 0 bit.
 
-Varints longer than 7 bits are encoded as the minimum number of bytes required to represent the integer,  
-preceded by a leading byte with value `0x80 | numBytes`.
+Varints longer than 7 bits are encoded in little endian using the minimum number of bytes required 
+to represent the integer, preceded by a leading byte with value `0x80 | numBytes`.
 
 For example, the varint representation of the integer 255 would be 0x81FF.
 
@@ -116,6 +116,8 @@ For example, the varint representation of the integer 255 would be 0x81FF.
 Integers are represented using a different tag depending on the minimum number of bytes required to encode the absolute value of the integer. For example, the integer 4 would be encoded as 0x0504 while the integer 256 would be encoded as 0x060100.
 
 Negative integers are represented by picking the appropriate negative tag byte in the range 0x0A to 0x0E. Following the tag, values are transmitted as absolute values (-n). Negative 0 is invalid.
+
+All integers must be encoded as little-endian.
 
 #### Positive integer (1 Byte)
 0x05 || byte
