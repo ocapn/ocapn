@@ -107,7 +107,7 @@ For example, the varint representation of the integer 255 would be 0x81FF.
 
 `123.0` <- decimal important to differentiate from Integer
 
-0x04 || 8 IEEE 754 encoded bytes
+0x04 || 8 IEEE 754 encoded bytes in little-endian order
 
 ### Integer
 
