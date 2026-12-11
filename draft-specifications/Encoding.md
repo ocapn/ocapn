@@ -113,7 +113,7 @@ For example, the varint representation of the integer 255 would be 0x81FF.
 
 `42`
 
-Integers are represented using a different tag depending on the minimum number of bytes required to encode the absolute value of the integer. For example, the integer 4 would be encoded as 0x0504 while the integer 256 would be encoded as 0x060100.
+Integers are represented using a different tag depending on the minimum number of bytes required to encode the absolute value of the integer. For example, the integer 4 would be encoded as 0x0504 while the integer 256 would be encoded as 0x060001.
 
 Negative integers are represented by picking the appropriate negative tag byte in the range 0x0A to 0x0E. Following the tag, values are transmitted as absolute values (-n). Negative 0 is invalid.
 
@@ -156,9 +156,9 @@ For String and Symbol, bytes is the UTF-8 encoding of the String and Symbol name
 
 | Text | Binary |
 | --- | --- |
-| 0xABC123 | 0x10 \|\| 0x03 \|\| 0xAB_C1_23 |
-| "my-string" | 0x11 \|\| 0x09 \|\| bytes |
-| 'my-symbol | 0x12 \|\| 0x09 \|\| bytes |
+| 0xABC123 | 0x10 \|\| 0x03 \|\| 0xABC123 |
+| "my-string" | 0x11 \|\| 0x09 \|\| 0x6D_79_2D_73_74_72_69_6E_67 |
+| 'my-symbol | 0x12 \|\| 0x09 \|\| 0x6D_79_2D_73_79_6D_62_6F_6C |
 
 ### Tagged
 `<name value>`  
@@ -202,7 +202,7 @@ TODO: hints false if none or just empty map? null would be better than false for
 ### SturdyRef
 `<ocapn-sturdyref peer swiss-num>`  
 
-0x18 || \<\<PeerLocator peer>> || \<\<ByteData swiss-num>>
+0x18 || \<\<PeerLocator peer>> || \<\<ByteArray swiss-num>>
 
 ### Error
 TBD  
