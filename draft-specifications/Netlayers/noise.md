@@ -114,9 +114,13 @@ section for more details.
 ## [Outbox](#outbox)
 
 This object accepts new messages which are delivered to the peer which spawned
-the outbox object. The object takes a single argument which is a Noise encrypted
-CapTP message (with [byte-aligned prefix](#byte-aligned)), or a chunk of an
-CapTP message.
+the outbox object. It uses the symbol method convention from CapTP and has two
+methods:
+
+- `deliver`: takes a single argument, which is the message to be delivered. This
+message should be a bytearray containing a [byte-aligned prefix](#byte-aligned)
+noise encrypted message or a handshake message.
+- `abort`: takes no arguments and aborts the session.
 
 Noise has a maximum plaintext message size of 65519 bytes. Since OCapN messages
 can be larger than this, the netlayer supports [chunking](#chunking) messages
