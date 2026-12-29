@@ -401,9 +401,9 @@ That's a lot to take in so we can look at each step one by one and see what's ac
 
 ![](./handoffs-3party2.webm)
 
-This is done by the gifter, in our example Alisha's peer, Peer A. Each peer needs a per-session gifting table which stores a gift ID to some reference to an object or promise. The gift ID is 32 random bytes which represents the reference being shared. When a handoff is initiated it's to a specific object on a peer, not just the peer, the gifting mechanism is providing a secure way to share a specific reference to the receiver. The way a peer deposits a gift is on the bootstrap object (on the exporter) which has a specific `deposit-gift` method.
+This is done by the gifter, in our example Alisha's peer, Peer A. Each peer needs a per-session gifting table which maps a gift ID to some reference to an object or promise. The gift ID is 32 random bytes which represents the reference being shared. When a handoff is initiated it's to a specific object on a peer, not just the peer, the gifting mechanism is providing a secure way to share a specific reference to the receiver. The way a peer deposits a gift is on the bootstrap object (on the exporter) which has a specific `deposit-gift` method.
 
-Alisha starts implementing this by creating a gift table for each session and an auto incrementing counter to track the gift IDs she's sending. Alisha also implements the `deposit-gift` method on her bootstrap object which takes two arguments a gift ID and a reference and she puts these things into her gift table she's just made. Alisha then starts by adding code to her `op:deliver` and `op:deliver-only` to look through all the arguments being sent and when it encounters a reference to an remote object on a peer from a different session, she initilizes a handoff and replaces that reference with a `desc:handoff-give`. When a handoff is initialized in Alisha's system, it generates a new gift ID by generating 32 strongly random bytes, and sends a message to the deposit gift method on the exporter's bootstrap object, this looks like this:
+Alisha starts implementing this by creating a gift table for each session. Alisha also implements the `deposit-gift` method on her bootstrap object which takes two arguments, a gift ID and a reference, which she writes to her gift table. Alisha then starts by adding code to her `op:deliver` and `op:deliver-only` to look through all the arguments being sent and when it encounters a reference to an remote object on a peer from a different session, she initilizes a handoff and replaces that reference with a `desc:handoff-give`. When a handoff is initialized in Alisha's system, it generates a new gift ID by generating 32 strongly random bytes, and sends a message to the deposit gift method on the exporter's bootstrap object:
 
 ```
 ;; Deposit the object Peer C is exporting at position `1` at the gift ID we generated.
@@ -437,16 +437,15 @@ The receiver doesn't just get the `desc:handoff-give` and pass it along, it gene
 ```
 <desc:handoff-receive receiving-session  ; The ID of the receiver <-> exporter session
                       receiving-side     ; The public key of the receiver in the receiver <-> exporter session
-                      handoff-count      ; positive integer
                       signed-give>       ; desc:sig-envelope containing a desc:handoff-give received from the gifter
 ```
 
-We can see the receiver adds some information, but most of it is provided already by the gifter and is included by including that signed certificate along with the `desc:handoff-receive` in the `signed-give` field. One piece of information that's included here is the `handoff-count`, each session has an inrecementing integer starting at zero which reflects how many handoff-receive's they've sent in the session. They also include an integer which reflects how many handoff receive's they've received (with them being the exporter) within the session. This is used to prevent replay attacks, the exporter must only provide the reference once to prevent replay attacks. The last thing to note here is this is also wrapped in a `desc:sig-envelope` with a signature, but this signature is created with the receiver's private key in the gifter <-> receiver session. Again, this might seem a bit strange for two reasons:
+We can see the receiver adds some information, but most of it is provided already by the gifter and is included by including that signed certificate along with the `desc:handoff-receive` in the `signed-give` field.  This is also wrapped in a `desc:sig-envelope` with a signature, but this signature is created with the receiver's private key in the gifter <-> receiver session. Again, this might seem a bit strange for two reasons:
 
 1. Again, we're sending the `desc:handoff-receive` to the exporter but using a key from another session, the gifter <-> receiver session.
 2. Since these keys are per-session and generated anew on each new connection, the exporter normally would have no way to verify this signature. The gifter, however, included the receiver's public key they used within the `handoff-give` (the `receiver-key` field) that they signed. The exporter is able to extract this key from the `desc:handoff-give` and use it to verify the signature on the `handoff-receive` (more on this later in the document).
 
-Alisha so far has added to her implementation support to initiate handoffs when she's the Gifter, but she currently hasn't implemented handoffs when she's the receiver, it's important to support all aspects of handoffs so she begins adding support for creating the `desc:handoff-receive` too. Alisha adds both counters for the `handoff-count` and then adds to her implementation of receiving both `op:deliver` and `op:deliver-only` to peform handoffs when a message arrives with a signed `handoff-give` within it. When this exists Alisha replaces the reference she gives to her local objects with a promise that her peer will fulfill once it has performed her role in the handoff. Alisha then checks if her peer has a session with the peer specified in the `exporter-location` location on the `desc:handoff-give`, if so she just uses that when sending her `desc:handoff-receive`, otherwise she creates a connection and new session with that peer. Alisha then adds code to generate the `handoff-receive`, making sure to remember to implement her `handoff-count` counter and signs it sending it to the exporter's bootstrap object:
+Alisha so far has added to her implementation support to initiate handoffs when she's the Gifter, but she currently hasn't implemented handoffs when she's the receiver, it's important to support all aspects of handoffs so she begins adding support for creating the `desc:handoff-receive` too.  Alisha adds to her implementation of receiving both `op:deliver` and `op:deliver-only` to perform handoffs when a message arrives with a signed `handoff-give` within it. When this exists Alisha replaces the reference she gives to her local objects with a promise that her peer will fulfill once it has performed her role in the handoff. Alisha then checks if her peer has a session with the peer specified in the `exporter-location` location on the `desc:handoff-give`, if so she just uses that when sending her `desc:handoff-receive`, otherwise she creates a connection and new session with that peer. Alisha then adds code to generate the `desc:handoff-receive`. The `desc:handoff-receive` is then signed and wrapped in a `desc:sig-envelope`. Finally, a `withdraw-gift` method is sent to the exporter's bootstrap object with the `desc:sig-envelope`:
 
 ```
 <op:deliver <desc:export 0> ['withdraw-gift <desc:sig-envelope <desc:handoff-receive ...> <signature....>> f <desc:import-object 1 3>
@@ -465,7 +464,6 @@ When the exporter receives the signed `desc:handoff-receive` from the exporter, 
   <desc:handoff-receive
     <BtoC-session>                  ; receiving-session: Name of session in B ↔ C
     <B-key-of-BtoC>                 ; receiving-side: The B’s public key in B ↔ C
-    4                               ; handoff-count: Integer to prevent replay attacks
     <desc:sig-envelope              ; signed-give: the gifter's signed handoff give
       <desc:handoff-give
         <B-key-of-AtoB>             ; recipient-key: B’s public key in A ↔ B
@@ -497,10 +495,6 @@ The `desc:handoff-give` using the private key that the gifter is using within th
 For handoffs to remain secure it's important that only the receiver that the gifter intended is able to use the handoff capability. Since handoffs must remain secure if the messages sent are published, the `desc:handoff-give` certificate must only be usable by the receiver the gifter intended. CapTP accomplishes this by having the gifter provide the key in the `desc:handoff-give` that the receiver uses in the gifter <-> receiver session. After the above step, the exporter has verified that the gifter has created the `desc:handoff-give` and thus this key can be trusted as it can't have been modified or created by a different peer.
 
 The key is then extracted and the signature which wraps the `desc:handoff-receive` can be verified that it was made by the private key which corresponds with the public key provided.
-
-### Is this a reply attack?
-
-Finally since the exporter has been able to verify the `desc:handoff-receive` is valid we can trust that the `handoff-count` has not been modified. The exporter extracts that value and checks it is greater than the handoff-count presented in the last handoff, or zero (in the case this is the first `desc:handoff-receive` sent). If an attacker had seen this `desc:handoff-receive` they couldn't replay it as is as the handoff-count would be too low and if they changed it the above signature check would fail, preventing any sort of reply attack.
 
 ### Fulfilling the handoff
 
@@ -573,16 +567,15 @@ Carol's Peer receives this message and delivers it to the bootstrap object which
 2. Using the Alisha's public key in the session Carol and Alisha have, Carol is able to check the signature on the `desc:handoff-give`.
 3. Carol then looks at Ben's public key that Alisha left for her on the `desc:handoff-give`
 4. Carol uses the key from step 3 to check the signature of the `desc:handoff-receive` to check it really is Ben who made the `desc:handoff-receive` and that it's not been tempered with.
-5. Finally, Carol looks at the `handoff-count` on the `desc:handoff-receive` which is 0. She checks it with the counter she has and sees this is the first handoff receive she's got from Ben, so that checks out too.
 
-Since all those checks pass, Carol can know that the handoff is valid and she should provide the reference (gift) Alisha has or will be leaving with her for Ben. Carol increments the counter she has for how many `desc:handoff-receive`s she's got for Ben's session so it can't be replayed and then checks the gift table she has for her and Alisha's session. In this case Alisha's gift has already been deposited and so Carol is able to just take that reference and provide it to Ben, which she exports at position 1:
+Since all those checks pass, Carol can know that the handoff is valid and she should provide the reference (gift) Alisha has or will be leaving with her for Ben. Carol then checks the gift table she has for her and Alisha's session. In this case Alisha's gift has already been deposited and so Carol is able to just take that reference and provide it to Ben, which she exports at position 1:
 
 ```
 ;; Fulfilling the promise created in Ben's `op:deliver`
 <op:deliver-only <desc:export 1> ['fulfill <desc:import-object 1>]>
 ```
 
-Finally Carol is able to remove the reference from the gift table as the handoff is complete.
+Finally Carol is able to remove the reference from the gift table as the handoff is complete.  It is important that the gift withdrawal and removal happen *atomically*, so that an identical `desc:handoff-receive` cannot be replayed.
 
 # Appendix
 ## Appendix A: Vats

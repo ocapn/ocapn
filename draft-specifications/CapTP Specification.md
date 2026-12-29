@@ -957,14 +957,12 @@ to the Exporter as the Receiver's **Gifter-Receiver** session identity.
 ```text
 <desc:handoff-receive receiving-session  ; Session ID (ByteArray)
                       receiving-side     ; Public Identifier (ByteArray)
-                      handoff-count      ; Non-negative integer (>=0)
                       signed-give>       ; desc:sig-envelope containing desc:handoff-give
 ```
 
 1.  `receiving-session` This is the [Session ID](#session-id) in the **Exporter-Receiver** session.
 2.  `receiving-side` This is the Receiver's [Public ID](#public-id) in the **Exporter-Receiver** session.
-3.  `handoff-count` This is a non-negative integer which MUST not have been used in the **Exporter-Receiver** session.
-4.  `signed-give` This is the [`desc:handoff-give`](#desc-handoff-give) that is encapsulated in the
+3.  `signed-give` This is the [`desc:handoff-give`](#desc-handoff-give) that is encapsulated in the
     `desc:sig-envelope` from the Gifter.
 
 This message MUST always be encapsulated in a
@@ -1014,13 +1012,6 @@ signature in the `desc:sig-envelope` encapsulating the `desc:handoff-receive`.
 If the signature is invalid, the handoff procedure MUST be aborted. Otherwise if
 it is valid, the information is now known to have been created by the receiver
 that the Gifter has designated.
-
-#### Checking the `handoff-count`
-
-The `handoff-count` in the `desc:handoff-receive` MUST be a non-negative integer
-that has NOT been used before in the **Exporter-Receiver** session.
-If the `handoff-count` has been used before in this session, the handoff should
-be aborted. This protects against replay attacks.
 
 ### Receiving a `desc:handoff-receive`
 
