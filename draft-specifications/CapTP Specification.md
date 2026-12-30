@@ -488,10 +488,19 @@ a remote peer and prevents [3rd Party Handoffs](#third-party-handoffs) when the
 receiver and exporter are on the same peer.
 
 There are several mechanisms put in place to ensure that only one session exists
-between two peers. The first is that a CapTP implementation MUST check if it has
-an active session with a given peer, before trying to establish a new
-connection. If the peer already has an active session, that session MUST be used
-instead of creating a new one.
+between two peers:
+
+1) A peer MUST check if it has an active session with the given remote
+peer before trying to establish a new connection.  If the peer already
+has an active session, that session MUST be used instead of creating a
+new one.
+
+2) Upon receiving an incoming connection, a peer MUST wait for the
+initiating peer's `op:start-session` message before responding with
+one of its own.  This allows the peer to perform [Crossed Hellos
+Resolution](#crossed-hellos-resolution) and potentially close the
+redundant connection before sending a positive response to the
+initiating peer.
 
 ### Constructing and sending
 
